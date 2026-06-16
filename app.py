@@ -57,12 +57,10 @@ def is_name_matched(target_name, raw_chat_name):
 
 # --- 網頁前端介面設計 ---
 st.markdown("### 1. 請選擇或輸入查詢日期")
-# 預設顯示今天，使用者也可以點開日曆自由選擇
 input_date = st.date_input("查詢日期", datetime.today())
 TARGET_DATE = input_date.strftime("%Y/%m/%d")
 
 st.markdown("### 2. 請貼上 LINE 群組簽到紀錄")
-# 手機版大文字輸入框
 chat_content = st.text_area("在此貼上複製的文字...", height=250, placeholder="例如：\n2026.02.09 星期一\n19:00 高紫綾 紫綾上...")
 
 # 按鈕觸發比對
@@ -95,7 +93,12 @@ if st.button("🚀 開始智慧比對", type="primary"):
 
             # 2. 偵測對話行
             if re.match(r'^\d{2}:\d{2}', line):
-                time_str, remaining = line.split(maxsplit=1)
+                # 【智慧防禦優化】避免後面沒有文字導致 split 失敗崩潰
+                time_split = line.split(maxsplit=1)
+                if len(time_split) < 2:
+                    continue # 只有時間，後面沒有名字，這行屬於無效行，直接略過
+                    
+                time_str, remaining = time_split
                 split_parts = remaining.rsplit(maxsplit=1)
                 
                 if len(split_parts) == 2:
@@ -142,8 +145,6 @@ if st.button("🚀 開始智慧比對", type="primary"):
 
         # --- 網頁畫面結果輸出 ---
         st.success("📊 比對完成！報告產出如下：")
-        
-        # 使用網頁區塊分層顯示，手機上極好閱讀
         st.markdown(f"#### 📅 {normalized_target_date} 簽到報表")
         
         col1, col2 = st.columns(2)
@@ -165,5 +166,5 @@ if st.button("🚀 開始智慧比對", type="primary"):
             for msg in absent_people:
                 st.write(msg)
         else:
-            st.balloons() # 全到時畫面會噴出慶祝氣球
+            st.balloons() 
             st.success("全體人員皆已在所有指定時間內簽到完畢！")
